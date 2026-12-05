@@ -1,0 +1,52 @@
+name: Build PhantomRec v2 APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Auto-unzip if ZIP uploaded
+        run: |
+          if ls *.zip 1> /dev/null 2>&1; then
+            for f in *.zip; do unzip -o "$f"; done
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
+      - name: Set up Gradle 8.10.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Build PhantomRec Debug APK
+        run: |
+          if [ -d "PhantomRec" ] && [ -f "PhantomRec/settings.gradle.kts" ]; then
+            cd PhantomRec
+          fi
+          gradle assembleDebug --no-daemon
+
+      - name: Prepare clean APK
+        run: |
+          mkdir -p dist
+          find . -path "*/build/outputs/apk/debug/*.apk" -exec cp {} dist/PhantomRec-v2-SmoothBlur.apk \;
+
+      - name: Upload PhantomRec v2 APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhantomRec-v2-SmoothBlur-APK
+          path: dist/*.apk
